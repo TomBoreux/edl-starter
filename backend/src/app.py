@@ -247,7 +247,7 @@ async def update_task(
     for field, value in changes.items():
         setattr(task, field, value)
 
-    task.updated_at = datetime.now(timezone.utc)
+    setattr(task, "updated_at", datetime.now(timezone.utc))
 
     db.commit()
     db.refresh(task)
