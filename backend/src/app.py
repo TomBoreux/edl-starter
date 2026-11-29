@@ -15,6 +15,15 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import logging
 
+import uuid
+from fastapi import Depends
+from pydantic import ConfigDict
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+
+from .database import get_db, init_db
+from .models import TaskModel, TaskStatus, TaskPriority
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
