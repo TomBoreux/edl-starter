@@ -36,20 +36,6 @@ logger = logging.getLogger("taskflow")
 # ENUMS & MODELS
 # =============================================================================
 
-class TaskStatus(str, Enum):
-    """Task status enum - simpler than SQLAlchemy version."""
-    TODO = "todo"
-    IN_PROGRESS = "in_progress"
-    DONE = "done"
-
-
-class TaskPriority(str, Enum):
-    """Task priority enum - simpler than SQLAlchemy version."""
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-
-
 class TaskCreate(BaseModel):
     """Model for creating a new task."""
     title: str = Field(..., min_length=1, max_length=200, description="Task title")
@@ -75,31 +61,6 @@ class Task(TaskCreate):
     id: int  # Integer ID instead of UUID string - simpler!
     created_at: datetime
     updated_at: datetime
-
-
-# =============================================================================
-# IN-MEMORY STORAGE (for TP 1 & 2)
-# =============================================================================
-
-# Simple dictionary to store tasks
-# In TP 3, this will be replaced with PostgreSQL database
-tasks_db: Dict[int, Task] = {}
-next_id = 1
-
-
-def get_next_id() -> int:
-    """Get next available task ID."""
-    global next_id
-    current_id = next_id
-    next_id += 1
-    return current_id
-
-
-def clear_tasks():
-    """Clear all tasks - useful for testing."""
-    global tasks_db, next_id
-    tasks_db = {}
-    next_id = 1
 
 
 # =============================================================================
@@ -141,11 +102,7 @@ async def root():
 
 @app.get("/health")
 async def health_check():
-    """Simple health check endpoint."""
-    return {
-        "status": "healthy",
-        "tasks_count": len(tasks_db)
-    }
+    return {"status": "healthy", "tasks_count": len(tasks_db)}
 
 
 @app.get("/tasks", response_model=List[Task])
