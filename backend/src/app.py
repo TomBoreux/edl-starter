@@ -24,6 +24,9 @@ from sqlalchemy import text
 from .database import get_db, init_db
 from .models import TaskModel, TaskStatus, TaskPriority
 
+from fastapi.middleware.cors import CORSMiddleware
+import os
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -56,12 +59,19 @@ class TaskUpdate(BaseModel):
     due_date: Optional[datetime] = None
 
 
-class Task(TaskCreate):
-    """Model for a task with ID and timestamps."""
-    id: int  # Integer ID instead of UUID string - simpler!
+class Task(BaseModel):
+    """Model for task response."""
+    id: str  # ← Changé en str pour UUID
+    title: str
+    description: Optional[str] = None
+    status: TaskStatus
+    priority: TaskPriority
+    assignee: Optional[str] = None
+    due_date: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 
+    model_config = ConfigDict(from_attributes=True)  # Permet la conversion depuis SQLAlchemy
 
 # =============================================================================
 # FASTAPI APP
@@ -71,7 +81,8 @@ class Task(TaskCreate):
 async def lifespan(app: FastAPI):
     """Runs once at startup (before yield) and once at shutdown (after yield)."""
     logger.info("🚀 TaskFlow backend starting up...")
-    logger.info("Using in-memory storage (no database)")
+    init_db()  # ← Nouveau : crée les tables si elles n'existent pas
+    logger.info("✅ Database initialized")  # ← remplace "Using in-memory storage"
     yield
     logger.info("🛑 TaskFlow backend shutting down...")
 
@@ -85,6 +96,18 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Configuration CORS pour le frontend
+cors_origins_str = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000")
+# strip() enlève les espaces, rstrip("/") enlève un éventuel "/" final
+cors_origins = [origin.strip().rstrip("/") for origin in cors_origins_str.split(",")]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # =============================================================================
 # ENDPOINTS
